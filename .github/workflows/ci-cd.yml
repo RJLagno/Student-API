@@ -1,0 +1,66 @@
+name: Student API CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the project code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install packages
+        run: npm install
+
+      - name: Build the API
+        run: npm run build
+
+      - name: Run tests
+        run: npm test
+
+      - name: Create deployable package
+        run: tar -czf student-api-build.tar.gz app.js package.json
+
+      - name: Save build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-api-build
+          path: student-api-build.tar.gz
+
+  deploy:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to Render
+        if: ${{ vars.RENDER_DEPLOY_HOOK_URL != '' }}
+        env:
+          DEPLOY_HOOK: ${{ vars.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --request POST "$DEPLOY_HOOK"
+
+      - name: Check deployed API
+        if: ${{ vars.RENDER_SERVICE_URL != '' }}
+        env:
+          SERVICE_URL: ${{ vars.RENDER_SERVICE_URL }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent "$SERVICE_URL"; then
+              echo "API health check passed."
+              exit 0
+            fi
+            echo "Waiting for the API to become available..."
+            sleep 10
+          done
+          echo "API did not respond successfully."
+          exit 1
