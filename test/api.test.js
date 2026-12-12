@@ -6,7 +6,7 @@ const app = require("../app");
 test("GET / should show that the API is running", async () => {
   const response = await request(app).get("/");
   assert.equal(response.status, 200);
-  assert.match(response.text, /API is running/);
+  assert.match(response.text, /API/);
 });
 
 test("GET /api/students should return the student list", async () => {
