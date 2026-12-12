@@ -9,7 +9,7 @@ const students = [
 ];
 
 app.get("/", (req, res) => {
-  res.send("Simple Student Information API is running!");
+  res.send("My API is successfully deployed using CI/CD!");
 });
 
 app.get("/api/students", (req, res) => {
